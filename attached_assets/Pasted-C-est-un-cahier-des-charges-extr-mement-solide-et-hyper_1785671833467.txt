@@ -1,0 +1,52 @@
+C'est un cahier des charges **extrêmement solide et hyper clair** ! Tu as déjà pensé à toute la logique utilisateur (UX) et aux règles métier.
+Le concept de la "salle d'attente" où l'épisode attend que 100\% des membres soient en vocal (4/5 membres prêts) est vraiment excellent pour créer une vraie expérience de groupe.
+Voici un récapitulatif complet de l'architecture pour que tu aies la feuille de route technique sous les yeux :
+## 🏗️ Synthèse de l'Architecture Technique
+```
+ ┌─────────────────────────────────────────────────────────┐
+ │                      FRONTEND                           │
+ │  - UI Streaming (Solo / Room)                           │
+ │  - Lecteur Video (Iframe externe)                       │
+ │  - Espace Perso (Historique / Favoris)                  │
+ └──────────────────────────┬──────────────────────────────┘
+                            │ (WebSockets - Temps réel)
+ ┌──────────────────────────▼──────────────────────────────┐
+ │                      BACKEND                            │
+ │  - Base de données (Users, Favoris, Historique)        │
+ │  - Gestionnaire de Rooms (Code unique, Host, Synchro)  │
+ │  - Module Scraping (Extraction liens Animeo, etc.)      │
+ └──────────────────────────▲──────────────────────────────┘
+                            │ (Events voiceStateUpdate)
+ ┌──────────────────────────┴──────────────────────────────┐
+ │                     BOT DISCORD                         │
+ │  - Vérifie la présence en vocal                         │
+ │  - Compte le ratio d'utilisateurs (ex: 4/5)             │
+ └─────────────────────────────────────────────────────────┘
+
+```
+## 📜 Récapitulatif des Règles de Gestion (Business Logic)
+### 1. Mode Solo
+ * Sélection libre d'un film, d'une série ou d'un anime.
+ * **Condition globale** : L'utilisateur **doit** être connecté dans un salon vocal du serveur Discord lié. S'il n'est pas en vocal, le lecteur est bloqué / masqué.
+ * Enregistrement automatique de la progression dans l'**Historique** et possibilité d'ajouter aux **Favoris**.
+### 2. Mode Room / Watch Party
+ * **Création / Rejoindre** : Bouton + pour créer une room (génération d'un code unique à 6 caractères) ou rejoindre via un code.
+ * **Affichage de la présence globale** : Dès l'accueil du site, une liste des rooms / vocaux actifs indique qui regarde quoi en direct (ex: *Vocal #76 — The Witcher*).
+ * **Règle du "Prêt à lancer" (All-In)** :
+   * Si 5 personnes sont enregistrées dans la room sur le site, le système vérifie combien sont réellement dans le salon vocal Discord.
+   * Tant que le statut affiche 4/5 en vocal, la vidéo reste bloquée en pause.
+   * Dès que la 5ᵉ personne rejoint le vocal Discord (5/5), la vidéo se débloque et démarre pour tout le monde en même temps.
+### 3. Rôles et Contrôles dans la Room
+ * **Le Propriétaire (Host)** :
+   * Contrôle complet : Play / Pause, Seek (avancer/reculer), Changement d'épisode, Kick d'un membre, Transfert du rôle de propriétaire.
+ * **Les Membres (Guests)** :
+   * Synchronisation passive avec le flux de l'Host.
+   * Bouton **"Voter pour Skip"** : Déclenche un vote à la majorité (ex: si 3/5 personnes cliquent sur skip, l'épisode passe au suivant ou saute le générique).
+## 🛠️ Stack technique idéale pour réaliser ça
+Si tu comptes coder ce projet (ou le faire coder), voici les technologies les plus adaptées pour ce cas précis :
+ * **Frontend** : **Next.js** ou **React** (parfait pour faire des interfaces réactives et gérer les états des rooms).
+ * **Backend & Temps Réel** : **Node.js** avec **Socket.io** (pour la synchronisation millimétrée du Play/Pause et le statut 4/5 en direct).
+ * **Bot Discord** : **Discord.js** (écoute en temps réel les entrées/sorties de vocal).
+ * **Base de Données** : **PostgreSQL** ou **MongoDB** (pour sauvegarder les comptes utilisateurs, favoris, historique et codes de rooms).
+ * **Scraping** : **Puppeteer** ou **Cheerio** (pour aller chercher les liens d'iframe à la volée sur des sites comme Animeo).
+Le projet est complet, bien pensé et techniquement très réalisable sans coût d'hébergement vidéo grâce au scraping des iframes !
