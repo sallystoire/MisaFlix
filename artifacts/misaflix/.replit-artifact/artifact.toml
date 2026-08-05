@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "MisaFlix"
+description = "MisaFlix est une plateforme Watch Together inspirée de Netflix, thème dark avec des fleurs de cerisier japonaises. Les utilisateurs peuvent créer ou rejoindre des salles de streaming pour regarder des animes, séries et films en synchronisation parfaite avec leurs amis, avec chat en temps réel et catalogue filtrable."
+version = "1.0.0"
+id = "artifacts/misaflix"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20434
+
+[services.development]
+run = "pnpm --filter @workspace/misaflix run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/misaflix", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/misaflix/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20434"
+BASE_PATH = "/"

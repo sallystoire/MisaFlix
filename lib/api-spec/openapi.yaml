@@ -3,20 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MisaFlix API — Watch Together streaming platform
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: rooms
+    description: Watch Together rooms
+  - name: catalogue
+    description: Film and anime catalogue
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +27,258 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /rooms:
+    get:
+      operationId: listRooms
+      tags: [rooms]
+      summary: List all active rooms
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a new watch room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoomInput"
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+
+  /rooms/{code}:
+    get:
+      operationId: getRoom
+      tags: [rooms]
+      summary: Get room by code
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Room details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "404":
+          description: Room not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteRoom
+      tags: [rooms]
+      summary: Delete a room
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Room deleted
+
+  /rooms/stats:
+    get:
+      operationId: getRoomsStats
+      tags: [rooms]
+      summary: Get rooms statistics
+      responses:
+        "200":
+          description: Rooms statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomsStats"
+
+  /catalogue:
+    get:
+      operationId: listCatalogue
+      tags: [catalogue]
+      summary: List catalogue items
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [anime, series, film]
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of catalogue items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CatalogueItem"
+
+  /catalogue/{id}:
+    get:
+      operationId: getCatalogueItem
+      tags: [catalogue]
+      summary: Get a catalogue item by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Catalogue item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogueItem"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /catalogue/stats:
+    get:
+      operationId: getCatalogueStats
+      tags: [catalogue]
+      summary: Get catalogue counts per type
+      responses:
+        "200":
+          description: Catalogue stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogueStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    Room:
+      type: object
+      required: [id, code, name, hostName, viewerCount, isPublic, createdAt]
+      properties:
+        id:
+          type: number
+        code:
+          type: string
+        name:
+          type: string
+        hostName:
+          type: string
+        viewerCount:
+          type: number
+        isPublic:
+          type: boolean
+        currentMedia:
+          type: ["string", "null"]
+        currentMediaTitle:
+          type: ["string", "null"]
+        currentMediaPoster:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    RoomInput:
+      type: object
+      required: [name, hostName]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        hostName:
+          type: string
+          minLength: 1
+        isPublic:
+          type: boolean
+        currentMedia:
+          type: string
+        currentMediaTitle:
+          type: string
+        currentMediaPoster:
+          type: string
+
+    RoomsStats:
+      type: object
+      required: [totalActive, totalViewers]
+      properties:
+        totalActive:
+          type: number
+        totalViewers:
+          type: number
+
+    CatalogueItem:
+      type: object
+      required: [id, title, type, year, rating, posterUrl]
+      properties:
+        id:
+          type: number
+        title:
+          type: string
+        type:
+          type: string
+          enum: [anime, series, film]
+        year:
+          type: number
+        rating:
+          type: number
+        posterUrl:
+          type: string
+        description:
+          type: ["string", "null"]
+        genres:
+          type: array
+          items:
+            type: string
+
+    CatalogueStats:
+      type: object
+      required: [total, anime, series, film]
+      properties:
+        total:
+          type: number
+        anime:
+          type: number
+        series:
+          type: number
+        film:
+          type: number
